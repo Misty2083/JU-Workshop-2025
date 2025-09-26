@@ -10,6 +10,7 @@ let runSpeed = 5;
 let runIntervalId = null;
 let verticalVelocity = 0;
 let groundOffset = 0;
+let gameOver = false; // ✅ added this
 
 // Handle jump
 document.addEventListener("keydown", function(event) {
@@ -19,7 +20,7 @@ document.addEventListener("keydown", function(event) {
 });
 
 function jump() {
-  if (isJumping) return;
+  if (isJumping || gameOver) return;
   isJumping = true;
   verticalVelocity = 13; // initial jump impulse
 
@@ -42,6 +43,7 @@ function moveTree() {
   let treePosition = 600;
 
   setInterval(() => {
+    if (gameOver) return; // ✅ stop moving when game is over
     treePosition -= runSpeed;
     if (treePosition < -40) {
       treePosition = 600; // reset to right side
@@ -80,9 +82,45 @@ startRunAnimation();
 // Scroll ground background continuously based on runSpeed
 function scrollGround() {
   setInterval(() => {
+    if (gameOver) return; // ✅ stop scrolling on game over
     groundOffset -= runSpeed;
     game.style.backgroundPosition = groundOffset + "px bottom";
   }, 20);
 }
 
 scrollGround();
+
+function checkCollision() {
+  setInterval(() => {
+    if (gameOver) return;
+    
+    const dinoRect = dino.getBoundingClientRect();
+    const treeRect = tree.getBoundingClientRect();
+    const gameRect = game.getBoundingClientRect();
+    
+    // Convert to game coordinates
+    const dinoLeft = dinoRect.left - gameRect.left;
+    const dinoRight = dinoRect.right - gameRect.left;
+    const dinoTop = dinoRect.top - gameRect.top;
+    const dinoBottom = dinoRect.bottom - gameRect.top;
+    
+    const treeLeft = treeRect.left - gameRect.left;
+    const treeRight = treeRect.right - gameRect.left;
+    const treeTop = treeRect.top - gameRect.top;
+    const treeBottom = treeRect.bottom - gameRect.top;
+    
+    // Check if dino and tree overlap
+    if (treeRight - dinoLeft > 5 && dinoRight - treeLeft > 5 && 
+        treeBottom - dinoTop > 5 && dinoBottom - treeTop > 5) {
+      endGame(); // ✅ call endGame
+    }
+  }, 20);
+}
+
+checkCollision();
+
+function endGame() {
+  gameOver = true;
+  stopRunAnimation();
+  alert("Game Over!"); // Optional feedback
+}
